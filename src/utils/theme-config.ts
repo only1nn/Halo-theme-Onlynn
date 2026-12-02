@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 /**
  * 从 DOM 中读取主题配置 JSON。
  * 多个模块共用，避免重复解析 #theme-config。

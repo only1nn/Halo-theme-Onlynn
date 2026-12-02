@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // 时间轴条目多值字段渲染：技能标签 / 成就列表 / 相关链接。
 // 数据由模板写入条目的 data-skills / data-achievements / data-links 属性
 // （每行一条；links 行支持「名称|链接」格式，也可直接填链接，

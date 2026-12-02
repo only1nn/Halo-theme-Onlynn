@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // src/utils/theme-transition.ts — 主题切换动画（View Transitions API + 注册表驱动）
 //
 // 架构：JS 负责「读配置 → 加 html.theme-anim-{style} 类 → 设 --theme-anim-duration/

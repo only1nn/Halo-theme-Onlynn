@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 /**
  * 页脚「本站已运行 x 天 x 小时 x 分钟 x 秒」（经典脚本，构建期编译为 public/assets/site-uptime.js）。
  *

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // 滚动 & 窗口调整处理（back-to-top、TOC、导航栏）。
 // banner/波浪/is-home 同步逻辑在 banner-sync.ts（含 resize 重算延伸高度）。
 import {

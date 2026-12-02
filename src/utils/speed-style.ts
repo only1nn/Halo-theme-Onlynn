@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 /**
  * 动画速度「自定义档」时长变量生成的 Thymeleaf 表达式。
  *

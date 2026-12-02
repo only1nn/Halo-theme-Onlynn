@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 /**
  * 樱花飘落特效（经典脚本，构建期编译为 public/assets/sakura.js）。
  *
@@ -196,7 +199,11 @@
       !document.body.classList.contains("sakura-disabled");
 
     // 未开启 / 无障碍偏好 / 无 canvas 支持时不启动
-    if (!enabled || prefersReducedMotion() || !document.createElement("canvas").getContext) {
+    if (
+      !enabled ||
+      prefersReducedMotion() ||
+      !document.createElement("canvas").getContext
+    ) {
       stop();
       return;
     }

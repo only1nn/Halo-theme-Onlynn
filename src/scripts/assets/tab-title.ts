@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // @ts-nocheck —— 经典脚本按 ES5 手写、不做类型改造（与同目录 legacy 脚本同款）
 /**
  * 离屏文案（经典脚本，构建期编译为 public/assets/tab-title.js）。

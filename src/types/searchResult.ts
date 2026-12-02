@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 export interface SearchResult {
   hits: Hit[];
   keyword: string;
