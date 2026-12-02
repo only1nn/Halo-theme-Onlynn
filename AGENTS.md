@@ -66,6 +66,33 @@ Halo 应用市场的 Markdown 渲染器不支持 `<picture>`（GitHub 深浅色�
 - `i18n/` — 多语言文案
 - `templates/` — 构建产物（勿手改，会被 `astro build` 覆盖）
 
+## 版权头（SPDX，新建文件必加）
+
+新建的源码文件在**最前面**加两行 SPDX 头（用途：被复用/搬运时留可机读的署名证据，别省）：
+
+```text
+SPDX-FileCopyrightText: 2026 nn在发呆
+SPDX-License-Identifier: MIT
+```
+
+按文件类型套注释符与位置：
+
+| 文件类型                                             | 写法与位置                                                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `.ts` / `.js` / `.mjs`                               | 文件最前面两行 `// SPDX-…`；**有 shebang 的脚本放在 shebang 之后**；`@ts-check` / `@ts-nocheck` 放版权头下面 |
+| `.astro`（有 frontmatter）                           | frontmatter 围栏 `---` 之后紧接着两行 `// SPDX-…`                                                            |
+| `.astro`（无 frontmatter，如 `ConfigCarrier.astro`） | 文件最前面两行 `<!-- SPDX-… -->`（构建期会被注释剥离）                                                       |
+| `.svelte`                                            | `<script lang="ts">` 开标签之后紧接着两行 `// SPDX-…`                                                        |
+| `.css`                                               | 顶部 `/* SPDX-… */` 两行                                                                                     |
+| `.properties` / `.yaml`                              | 顶部 `# SPDX-…` 两行                                                                                         |
+
+规则与例外：
+
+- **第三方原样拷贝不加**：`src/scripts/vendor/**`（保留其自身许可）；`templates/`、`public/assets/*.js` 等构建产物不加。
+- 上游（Fuwari / halo-theme-fuwari / halo-theme-ethereal）的版权声明统一在根 `LICENSE`，**不逐文件重复**；修改上游文件时，本项目头写在最前面即可。
+- 头的内容里**不要出现 `<script` / `<style` 等标签字样**（构建期标签配平体检会把模板里的它们误判，`pnpm verify` 会挂）。
+- 存量文件按「关键文件优先」分批回填；**新建文件一律先加**，不要等回填。
+
 ## 主题设置（settings.yaml → theme.config）
 
 `settings.yaml` 里每个 `group` 对应后台的一个设置页分组；每个 `name` 字段会出现在前端的 `theme.config?.<group>?.<name>`。
