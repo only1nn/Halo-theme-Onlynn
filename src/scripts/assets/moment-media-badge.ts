@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 import { getThumbCropDirection } from "../../utils/thumb-crop";
 
 // 瞬间单图「长图 / 宽图」徽章：仅当图片被 CSS 裁切显示时提示（长图裁下、宽图裁右）。

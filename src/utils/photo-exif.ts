@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 /**
  * 照片 EXIF 字段定义（Thymeleaf 表达式）。
  *

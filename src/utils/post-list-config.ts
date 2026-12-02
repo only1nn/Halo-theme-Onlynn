@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 /**
  * 文章卡片布局的 Thymeleaf 表达式生成。
  *

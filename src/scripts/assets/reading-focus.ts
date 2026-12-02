@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 /**
  * 沉浸阅读（经典脚本，构建期编译为 public/assets/reading-focus.js）。
  *
@@ -70,7 +73,8 @@
     if (document.body.classList.contains("nav-menu-open")) return true;
     var toc = document.getElementById("toc-popup");
     if (toc && toc.classList.contains("toc-popup-open")) return true;
-    if (document.querySelector(".float-panel:not(.float-panel-closed)")) return true;
+    if (document.querySelector(".float-panel:not(.float-panel-closed)"))
+      return true;
     if (document.querySelector("[data-overlay-modal]")) return true;
     return false;
   }

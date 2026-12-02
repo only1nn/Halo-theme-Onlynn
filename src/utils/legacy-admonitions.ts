@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // 旧版手写 Markdown 提示块兼容
 export function initLegacyAdmonitions() {
   const blockquotes = document.querySelectorAll(

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // @ts-nocheck —— legacy 手写脚本迁入源码目录（保持 ES5 原样，不做类型改造）
 // 文章卡片瀑布流（Masonry）布局
 // 仅在容器为 grid 模式且启用瀑布流（data-masonry="true"）时生效；

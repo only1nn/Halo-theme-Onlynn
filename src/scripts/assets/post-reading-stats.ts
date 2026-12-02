@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 /**
  * 文章字数与阅读时长（经典脚本，构建期编译为 public/assets/post-reading-stats.js）。
  *
@@ -44,7 +47,10 @@
     var content = null;
     var nodes = document.querySelectorAll(".markdown-content");
     for (var i = 0; i < nodes.length; i++) {
-      if (nodes[i].offsetParent !== null || nodes[i].getClientRects().length > 0) {
+      if (
+        nodes[i].offsetParent !== null ||
+        nodes[i].getClientRects().length > 0
+      ) {
         content = nodes[i];
         break;
       }
