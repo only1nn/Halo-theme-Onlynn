@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // @ts-nocheck —— legacy 手写脚本迁入源码目录（保持 ES5 原样，不做类型改造）
 // 心愿便签墙交互（Wishboard 插件适配）—— 便签墙视框风格
 // 功能：卡片随机散布、拖动（限定画布内）、类型筛选、类型切换、

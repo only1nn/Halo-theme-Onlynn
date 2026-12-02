@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // @ts-nocheck —— legacy 手写脚本迁入源码目录（保持 ES5 原样，不做类型改造）
 // 访客文章布局覆盖（显示设置面板「列表/网格」切换）
 // 同步脚本（无 defer/async）：在 PostList 容器解析后立即执行，首帧绘制前完成换类；
