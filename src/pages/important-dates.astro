@@ -1,0 +1,1080 @@
+---
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
+// 「朝暮记」插件前台页（原 plugin-important-dates，路由 /important-dates）。
+// 插件通过 TemplateNameResolver 优先使用主题同名模板，因此本页接管渲染后
+// 直接复用 MainGridLayout 的三栏外壳（导航 / 左栏 / 右栏 / 页脚），
+// 数据仍由插件路由注入：dates / people / cars / reminders / carEvents / carPeople 等。
+// 交互（生活-爱车切换、提醒逐条忽略、座驾相册浮层）由页尾内联脚本实现，
+// 与插件内置模板行为一致，localStorage 键沿用 important-dates:hidden-reminders。
+import MainGridLayout from "../layouts/MainGridLayout.astro";
+import PageHeader from "../components/control/PageHeader.astro";
+---
+
+<MainGridLayout
+  title="${title + ' - ' + site.title}"
+  description="记着重要的日子、惦记的人，还有陪你跑的爱车。"
+>
+  <style is:global>
+    #important-dates-app .id-view-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      height: 2.5rem;
+      padding: 0 1rem;
+      border: 0;
+      border-radius: 0.75rem;
+      background: var(--btn-regular-bg);
+      color: var(--btn-content);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition:
+        background-color 0.18s ease,
+        color 0.18s ease;
+    }
+    #important-dates-app .id-view-tab:hover {
+      background: var(--btn-regular-bg-hover);
+    }
+    #important-dates-app .id-view-tab[data-active="true"] {
+      background: var(--primary);
+      color: #ffffff;
+    }
+    html.dark #important-dates-app .id-view-tab[data-active="true"] {
+      color: rgba(0, 0, 0, 0.7);
+    }
+
+    /* 生活 / 爱车视图切换（服务端默认 life，无闪烁） */
+    #important-dates-app[data-view="life"] .id-only-car {
+      display: none;
+    }
+    #important-dates-app[data-view="car"] .id-only-life {
+      display: none;
+    }
+
+    #important-dates-app .id-block-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 1.6rem 0 0.9rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    #important-dates-app .id-block-title:first-of-type {
+      margin-top: 0;
+    }
+    #important-dates-app .id-count {
+      color: color-mix(in oklab, currentColor 55%, transparent);
+      font-size: 0.8em;
+      font-weight: 400;
+    }
+    #important-dates-app .id-empty {
+      margin: 0 0 0.6rem;
+      font-size: 0.875rem;
+      color: color-mix(in oklab, currentColor 62%, transparent);
+    }
+
+    /* 提醒横幅 */
+    #important-dates-app .id-alert {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      margin-bottom: 1rem;
+      padding: 0.7rem 1rem;
+      border: 1px solid color-mix(in oklab, var(--primary) 32%, transparent);
+      border-radius: 0.9rem;
+      background: color-mix(in oklab, var(--primary) 10%, transparent);
+    }
+    #important-dates-app .id-alert-item {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.625rem;
+      font-size: 0.9rem;
+      line-height: 1.85;
+      color: var(--deep-text);
+    }
+    #important-dates-app .id-alert-x {
+      flex: none;
+      padding: 0 2px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      opacity: 0.45;
+      cursor: pointer;
+    }
+    #important-dates-app .id-alert-x:hover {
+      opacity: 0.9;
+    }
+
+    /* 便签卡片 */
+    #important-dates-app .id-memo {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      padding: 1rem 1.05rem;
+      transition:
+        transform 0.16s ease,
+        box-shadow 0.16s ease;
+    }
+    #important-dates-app .id-memo:hover {
+      transform: translateY(-2px);
+    }
+    #important-dates-app .id-memo-days {
+      position: absolute;
+      top: 0.85rem;
+      right: 1rem;
+      text-align: right;
+      color: var(--primary);
+      font-size: 1.3rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    #important-dates-app .id-memo-days small {
+      display: block;
+      margin-top: 3px;
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      opacity: 0.72;
+    }
+    #important-dates-app .id-memo-title {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding-right: 3.6rem;
+      font-size: 1rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+    #important-dates-app .id-pin {
+      flex: none;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 9999px;
+      background: var(--primary);
+    }
+    #important-dates-app .id-memo-sub {
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: color-mix(in oklab, currentColor 72%, transparent);
+    }
+    #important-dates-app .id-avatar {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      overflow: hidden;
+      border-radius: 0.6rem;
+      background: var(--btn-regular-bg);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    #important-dates-app .id-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* 座驾卡片 */
+    #important-dates-app .id-car {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      padding: 1rem;
+    }
+    #important-dates-app .id-car[data-skin="cool"] {
+      background: color-mix(in oklab, var(--primary) 12%, var(--card-bg));
+    }
+    #important-dates-app .id-car[data-skin="cute"] {
+      background: color-mix(in oklab, oklch(0.8 0.1 350) 16%, var(--card-bg));
+    }
+    #important-dates-app .id-car-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    #important-dates-app .id-car-cover {
+      position: relative;
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 5.75rem;
+      height: 4.4rem;
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0.75rem;
+      background: var(--btn-regular-bg);
+      font-size: 1.9rem;
+      cursor: zoom-in;
+    }
+    #important-dates-app .id-car-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #important-dates-app .id-car-cover[data-no-photo] {
+      cursor: help;
+      border: 1px dashed color-mix(in oklab, currentColor 35%, transparent);
+    }
+    #important-dates-app .id-car-cover-more {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.55);
+      color: #ffffff;
+      font-size: 0.68rem;
+    }
+    #important-dates-app .id-car-name {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 1.02rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+    #important-dates-app .id-car-sub {
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: color-mix(in oklab, currentColor 74%, transparent);
+    }
+    #important-dates-app .id-car-events {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    #important-dates-app .id-chip {
+      padding: 2px 0.55rem;
+      border-radius: 9999px;
+      background: var(--btn-regular-bg);
+      color: var(--btn-content);
+      font-size: 0.76rem;
+      line-height: 1.7;
+    }
+    #important-dates-app .id-chip.is-soon {
+      background: color-mix(in oklab, #f97316 16%, transparent);
+      color: #c2410c;
+    }
+    #important-dates-app .id-chip.is-overdue {
+      background: color-mix(in oklab, #ef4444 16%, transparent);
+      color: #b91c1c;
+    }
+    html.dark #important-dates-app .id-chip.is-soon {
+      color: #fdba74;
+    }
+    html.dark #important-dates-app .id-chip.is-overdue {
+      color: #fca5a5;
+    }
+    #important-dates-app .id-car-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    #important-dates-app .id-badge {
+      padding: 1px 0.5rem;
+      border: 1px solid color-mix(in oklab, currentColor 35%, transparent);
+      border-radius: 9999px;
+      font-size: 0.74rem;
+      opacity: 0.9;
+    }
+
+    /* 相册浮层（只读） */
+    #important-dates-app .id-album {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.3rem 0.9rem;
+      overflow: auto;
+      background: rgba(15, 23, 42, 0.88);
+    }
+    #important-dates-app .id-album.open {
+      display: flex;
+    }
+    #important-dates-app .id-album-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 53rem;
+      margin-bottom: 0.75rem;
+      color: #e5e7eb;
+      font-size: 0.95rem;
+    }
+    #important-dates-app .id-album-close {
+      width: 2rem;
+      height: 2rem;
+      border: 0;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    #important-dates-app .id-album-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      width: 100%;
+      max-width: 53rem;
+      padding-bottom: 1.2rem;
+    }
+    #important-dates-app .id-album-body img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      border-radius: 0.75rem;
+      display: block;
+      background: rgba(148, 163, 184, 0.12);
+    }
+    body.id-album-open {
+      overflow: hidden;
+    }
+
+    /* 轻提示 */
+    .id-tip {
+      position: fixed;
+      left: 50%;
+      bottom: 2rem;
+      z-index: 1000;
+      max-width: min(90vw, 32rem);
+      padding: 0.7rem 1.25rem;
+      border-radius: 0.75rem;
+      background: rgba(17, 24, 39, 0.94);
+      color: #f8fafc;
+      font-size: 0.9rem;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 8px);
+      transition:
+        opacity 0.2s ease,
+        transform 0.2s ease;
+    }
+    .id-tip.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+
+  <div
+    id="important-dates-app"
+    data-view="life"
+    th:attr="data-skin-enabled=${carSkinEnabled}"
+  >
+    <section class="card-base onload-animation mb-4 px-6 py-6 md:px-9">
+      <PageHeader
+        containerClass="mb-5 flex flex-col items-start gap-3 md:flex-row md:items-end md:justify-between"
+        titleExpr="${title}"
+        title="朝暮记"
+        iconClass="icon-[material-symbols--event-note-outline-rounded]"
+        labelExpr="重要日期"
+        label="重要日期"
+        subExpr="${#lists.size(dates)}"
+        sub="0"
+        subShowIfExpr="${dates != null}"
+      />
+
+      <!-- 生活 / 爱车切换（仅开启座驾前台展示时出现） -->
+      <div
+        th:if="${showCarSection != null and showCarSection}"
+        class="mb-5 flex flex-wrap gap-2"
+        role="tablist"
+      >
+        <button
+          type="button"
+          class="id-view-tab"
+          data-view-btn="life"
+          data-active="true"
+          role="tab"
+        >
+          <span class="icon-[material-symbols--favorite-outline-rounded]"
+          ></span>
+          <span>生活</span>
+        </button>
+        <button
+          type="button"
+          class="id-view-tab"
+          data-view-btn="car"
+          data-active="false"
+          role="tab"
+        >
+          <span class="icon-[material-symbols--directions-car-outline-rounded]"
+          ></span>
+          <span>爱车</span>
+        </button>
+      </div>
+
+      <!-- 生活视图：即将到来的重要日期提醒 -->
+      <div
+        class="id-alert id-only-life"
+        th:if="${reminders != null and !reminders.isEmpty()}"
+        th:attr="data-allow-dismiss=${allowDismiss}"
+      >
+        <div
+          class="id-alert-item"
+          th:each="r : ${reminders}"
+          th:attr="data-dismiss-key=${'date#' + r.title + '#' + (r.nextSolarDate != null ? r.nextSolarDate : r.dateText)}"
+        >
+          <span
+            th:if="${r.stageText != null and !r.stageText.isBlank()}"
+            th:text="${r.stageText}">「结婚纪念日」还有 3 天就到啦～</span
+          >
+          <span
+            th:unless="${r.stageText != null and !r.stageText.isBlank()}"
+            th:text="|「${r.title}」还有 ${r.daysUntil} 天就到啦～|"
+            >「结婚纪念日」还有 3 天就到啦～</span
+          >
+          <button
+            type="button"
+            class="id-alert-x"
+            data-dismiss="1"
+            title="本次到期周期内不再提示">✕</button
+          >
+        </div>
+      </div>
+
+      <!-- 爱车视图：即将到来的座驾到期提醒 -->
+      <div
+        class="id-alert id-only-car"
+        th:if="${carEvents != null and !carEvents.isEmpty()}"
+        th:attr="data-allow-dismiss=${allowDismiss}"
+      >
+        <div
+          class="id-alert-item"
+          th:each="e : ${carEvents}"
+          th:attr="data-dismiss-key=${'car#' + e.carName + '#' + e.label + '#' + e.date}"
+        >
+          <span
+            th:if="${e.stageText != null and !e.stageText.isBlank()}"
+            th:text="${e.stageText}">「小白」的交强险还有 7 天到期</span
+          >
+          <span
+            th:unless="${e.stageText != null and !e.stageText.isBlank()}"
+            th:text="|「${e.carName}」的${e.label}还有 ${e.daysUntil} 天到期，记得安排一下呀～|"
+            >还有 7 天</span
+          >
+          <button
+            type="button"
+            class="id-alert-x"
+            data-dismiss="1"
+            title="本次到期周期内不再提示">✕</button
+          >
+        </div>
+      </div>
+
+      <!-- ===== 生活视图 ===== -->
+      <div class="id-only-life">
+        <h2 class="id-block-title">
+          <span
+            class="icon-[material-symbols--event-available-outline-rounded] text-(--primary)"
+          ></span>
+          <span>重要日期</span>
+          <span class="id-count" th:text="${#lists.size(dates)}">0</span>
+        </h2>
+        <p class="id-empty" th:if="${#lists.isEmpty(dates)}">
+          还没有记录，先加一个吧～
+        </p>
+        <div
+          class="grid gap-3 sm:grid-cols-2"
+          th:unless="${#lists.isEmpty(dates)}"
+        >
+          <article
+            class="card-base btn-card-outline id-memo onload-animation"
+            th:each="d : ${dates}"
+          >
+            <div class="id-memo-days">
+              <span th:text="${d.daysUntil}">35</span>
+              <small
+                th:if="${d.nextSolarDate != null}"
+                th:text="|天后 · ${d.nextSolarDate}|">天后 · 2026-10-02</small
+              >
+            </div>
+            <div class="id-memo-title">
+              <span
+                class="id-pin"
+                th:if="${showImportantTag != null and showImportantTag and d.important}"
+              ></span>
+              <span th:text="${d.title}">结婚纪念日</span>
+            </div>
+            <div class="id-memo-sub">
+              <span th:text="${d.dateText}">2021-10-02</span>
+              <span th:if="${d.dateType == 'LUNAR'}">（农历）</span>
+            </div>
+            <div
+              class="id-memo-sub"
+              th:if="${d.personNames != null and !d.personNames.isEmpty()}"
+            >
+              <span th:text="|❤ ${#strings.listJoin(d.personNames, '、')}|"
+                >❤ 老婆</span
+              >
+            </div>
+          </article>
+        </div>
+
+        <h2 class="id-block-title mt-7">
+          <span
+            class="icon-[material-symbols--favorite-rounded] text-(--primary)"
+          ></span>
+          <span>牵挂的人</span>
+          <span class="id-count" th:text="${#lists.size(people)}">0</span>
+        </h2>
+        <p class="id-empty">你惦记的人，生日都在这儿。</p>
+        <p class="id-empty" th:if="${#lists.isEmpty(people)}">
+          还没有添加，先加一位吧～
+        </p>
+        <div
+          class="grid gap-3 sm:grid-cols-2"
+          th:unless="${#lists.isEmpty(people)}"
+        >
+          <article
+            class="card-base btn-card-outline id-memo onload-animation"
+            th:each="p : ${people}"
+          >
+            <div class="id-memo-days" th:if="${p.daysUntil >= 0}">
+              <span th:text="${p.daysUntil}">61</span>
+              <small>天后</small>
+            </div>
+            <div class="id-memo-title" style="padding-right:0;">
+              <span
+                class="id-avatar"
+                th:if="${showAvatar != null and showAvatar and p.avatar != null and !p.avatar.isBlank()}"
+              >
+                <img
+                  th:src="${p.avatar}"
+                  alt=""
+                  loading="lazy"
+                  data-img-fallback="1"
+                />
+                <span
+                  data-img-fallback-fallback
+                  style="display:none"
+                  th:text="${#strings.substring(p.displayName, 0, 1)}">张</span
+                >
+              </span>
+              <span
+                class="id-avatar"
+                th:unless="${showAvatar != null and showAvatar and p.avatar != null and !p.avatar.isBlank()}"
+                th:text="${#strings.substring(p.displayName, 0, 1)}">张</span
+              >
+              <span th:text="${p.displayName}">老婆</span>
+              <span
+                th:if="${p.relation}"
+                class="text-xs font-normal opacity-70"
+                th:text="|（${p.relation}）|">（配偶）</span
+              >
+            </div>
+            <div
+              class="id-memo-sub"
+              th:if="${p.nickname != null and !p.nickname.isBlank()}"
+              th:text="|昵称：${p.nickname}|"
+            >
+              昵称：三哥
+            </div>
+            <div class="id-memo-sub">
+              生日 <span th:text="${p.birthdayText}">1999-10-**</span>
+              <span
+                th:if="${p.nextSolarDate != null}"
+                th:text="|（${p.nextSolarDate}）|">（2026-10-**）</span
+              >
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- ===== 爱车视图 ===== -->
+      <div
+        class="id-only-car"
+        th:if="${showCarSection != null and showCarSection}"
+      >
+        <h2 class="id-block-title">
+          <span
+            class="icon-[material-symbols--garage-home-outline-rounded] text-(--primary)"
+          ></span>
+          <span>我的爱车</span>
+          <span class="id-count" th:text="${#lists.size(cars)}">0</span>
+        </h2>
+        <p class="id-empty" th:if="${#lists.isEmpty(cars)}">
+          还没记爱车，先加一辆吧～
+        </p>
+        <div class="grid gap-3" th:unless="${#lists.isEmpty(cars)}">
+          <article
+            class="card-base btn-card-outline id-car onload-animation"
+            th:each="c : ${cars}"
+            th:attr="data-skin=${carSkinEnabled != null and carSkinEnabled ? c.skin : 'neutral'}"
+          >
+            <div class="id-car-head">
+              <button
+                type="button"
+                class="id-car-cover"
+                th:if="${c.coverUrl != null and !c.coverUrl.isBlank()}"
+                th:attr="data-album-target=${c.name}"
+                th:title="|查看相册（${c.photoCount} 张）|"
+              >
+                <img
+                  th:src="${c.coverUrl}"
+                  alt=""
+                  loading="lazy"
+                  data-img-fallback="1"
+                />
+                <span
+                  data-img-fallback-fallback
+                  style="display:none"
+                  th:text="${c.vehicleTypeIcon}">🚗</span
+                >
+                <span
+                  class="id-car-cover-more"
+                  th:if="${c.photoCount > 1}"
+                  th:text="|1/${c.photoCount}|">1/3</span
+                >
+              </button>
+              <button
+                type="button"
+                class="id-car-cover"
+                th:unless="${c.coverUrl != null and !c.coverUrl.isBlank()}"
+                data-no-photo="1"
+                th:attr="data-car-name=${c.displayName}"
+                th:title="|${c.displayName} 还没有相册照片|"
+              >
+                <span th:text="${c.vehicleTypeIcon}">🚗</span>
+              </button>
+              <div class="min-w-0">
+                <div class="id-car-name">
+                  <span th:text="${c.vehicleTypeIcon}">🚗</span>
+                  <span th:text="${c.displayName}">小白</span>
+                </div>
+                <div class="id-car-sub">
+                  <span th:text="${c.vehicleTypeLabel}">SUV</span>
+                  <span
+                    th:if="${c.brand != null and !c.brand.isBlank()}"
+                    th:remove="tag"
+                    >· <span th:text="${c.brand}">比亚迪</span></span
+                  >
+                  <span
+                    th:if="${c.model != null and !c.model.isBlank()}"
+                    th:remove="tag"
+                    ><span th:text="${c.model}">汉 EV</span></span
+                  >
+                </div>
+                <div
+                  class="id-car-sub"
+                  th:if="${c.plateMasked != null and !c.plateMasked.isBlank()}"
+                >
+                  车牌 <span th:text="${c.plateMasked}">粤B·****5</span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="id-car-events"
+              th:if="${c.events != null and !c.events.isEmpty()}"
+            >
+              <span
+                class="id-chip"
+                th:each="e, it : ${c.events}"
+                th:if="${it.index < 3}"
+                th:classappend="${e.overdue} ? 'is-overdue' : (${e.daysUntil <= 15} ? 'is-soon' : '')"
+              >
+                <span th:text="${e.label}">交强险</span>
+                <span
+                  th:if="${e.overdue}"
+                  th:remove="tag"
+                  th:text="| · 已过期 ${-e.daysUntil} 天|"
+                >
+                  · 已过期 5 天</span
+                >
+                <span
+                  th:unless="${e.overdue}"
+                  th:remove="tag"
+                  th:text="| · ${e.daysUntil == 0 ? '今天到期' : e.daysUntil + ' 天后'}|"
+                >
+                  · 7 天后</span
+                >
+              </span>
+            </div>
+
+            <div
+              class="id-car-badges"
+              th:if="${(c.ownerName != null and !c.ownerName.isBlank()) or c.sharedPeople > 1}"
+            >
+              <span class="id-badge" th:if="${c.sharedPeople > 1}"
+                >共同使用</span
+              >
+              <span
+                class="id-badge"
+                th:if="${c.ownerName != null and !c.ownerName.isBlank()}"
+                th:text="|车主 ${c.ownerName}|">车主 孙铭</span
+              >
+              <span
+                class="id-badge"
+                th:each="d : ${c.driverNames}"
+                th:if="${d != c.ownerName}"
+                th:text="|驾驶人 ${d}|">驾驶人 宁琪儿</span
+              >
+            </div>
+          </article>
+        </div>
+
+        <!-- 车主与驾驶人 -->
+        <h2 class="id-block-title mt-7">
+          <span
+            class="icon-[material-symbols--badge-outline-rounded] text-(--primary)"
+          ></span>
+          <span>车主与驾驶人</span>
+          <span class="id-count" th:text="${#lists.size(carPeople)}">0</span>
+        </h2>
+        <p class="id-empty">谁的车、谁常开，都记着。</p>
+        <p class="id-empty" th:if="${#lists.isEmpty(carPeople)}">
+          还没给爱车配车主，去「座驾」里选一位吧～
+        </p>
+        <div
+          class="grid gap-3 sm:grid-cols-2"
+          th:unless="${#lists.isEmpty(carPeople)}"
+        >
+          <article
+            class="card-base btn-card-outline id-memo onload-animation"
+            th:each="p : ${carPeople}"
+          >
+            <div class="id-memo-title" style="padding-right:0;">
+              <span
+                class="id-avatar"
+                th:if="${showAvatar != null and showAvatar and p.avatar != null and !p.avatar.isBlank()}"
+              >
+                <img
+                  th:src="${p.avatar}"
+                  alt=""
+                  loading="lazy"
+                  data-img-fallback="1"
+                />
+                <span
+                  data-img-fallback-fallback
+                  style="display:none"
+                  th:text="${#strings.substring(p.displayName, 0, 1)}">张</span
+                >
+              </span>
+              <span
+                class="id-avatar"
+                th:unless="${showAvatar != null and showAvatar and p.avatar != null and !p.avatar.isBlank()}"
+                th:text="${#strings.substring(p.displayName, 0, 1)}">张</span
+              >
+              <span th:text="${p.displayName}">老婆</span>
+              <span
+                th:if="${p.relation}"
+                class="text-xs font-normal opacity-70"
+                th:text="|（${p.relation}）|">（配偶）</span
+              >
+            </div>
+            <div
+              class="id-car-badges"
+              th:if="${personCars[p.displayName] != null}"
+            >
+              <span
+                class="id-badge"
+                th:each="rel : ${personCars[p.displayName]}"
+                th:text="|${rel.carIcon} ${rel.role} · ${rel.carName}|"
+                >🚗 车主 · 小白</span
+              >
+            </div>
+            <div
+              class="id-memo-sub"
+              th:if="${p.nickname != null and !p.nickname.isBlank()}"
+              th:text="|昵称：${p.nickname}|"
+            >
+              昵称：三哥
+            </div>
+          </article>
+        </div>
+
+        <!-- 其他重要的人 -->
+        <div
+          th:remove="tag"
+          th:if="${otherPeople != null and !#lists.isEmpty(otherPeople)}"
+        >
+          <h2 class="id-block-title mt-7">
+            <span
+              class="icon-[material-symbols--groups-rounded] text-(--primary)"
+            ></span>
+            <span>其他重要的人</span>
+            <span class="id-count" th:text="${#lists.size(otherPeople)}">0</span
+            >
+          </h2>
+          <p class="id-empty">还没和爱车关联的家人朋友。</p>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <article
+              class="card-base btn-card-outline id-memo onload-animation"
+              th:each="p : ${otherPeople}"
+            >
+              <div class="id-memo-title" style="padding-right:0;">
+                <span
+                  class="id-avatar"
+                  th:if="${showAvatar != null and showAvatar and p.avatar != null and !p.avatar.isBlank()}"
+                >
+                  <img
+                    th:src="${p.avatar}"
+                    alt=""
+                    loading="lazy"
+                    data-img-fallback="1"
+                  />
+                  <span
+                    data-img-fallback-fallback
+                    style="display:none"
+                    th:text="${#strings.substring(p.displayName, 0, 1)}"
+                    >张</span
+                  >
+                </span>
+                <span
+                  class="id-avatar"
+                  th:unless="${showAvatar != null and showAvatar and p.avatar != null and !p.avatar.isBlank()}"
+                  th:text="${#strings.substring(p.displayName, 0, 1)}">张</span
+                >
+                <span th:text="${p.displayName}">张三</span>
+                <span
+                  th:if="${p.relation}"
+                  class="text-xs font-normal opacity-70"
+                  th:text="|（${p.relation}）|">（朋友）</span
+                >
+              </div>
+              <div
+                class="id-memo-sub"
+                th:if="${p.nickname != null and !p.nickname.isBlank()}"
+                th:text="|昵称：${p.nickname}|"
+              >
+                昵称：三哥
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 座驾相册浮层（只读，仅展示后台勾选「展示」的照片） -->
+    <div th:remove="tag" th:if="${showCarSection != null and showCarSection}">
+      <div
+        class="id-album"
+        th:each="c : ${cars}"
+        th:id="|album-${c.name}|"
+        th:attr="data-album=${c.name}"
+      >
+        <div class="id-album-bar">
+          <span th:text="|${c.displayName} · 相册（${c.photoCount} 张）|"
+            >小白 · 相册</span
+          >
+          <button
+            type="button"
+            class="id-album-close"
+            data-album-close="1"
+            aria-label="关闭">✕</button
+          >
+        </div>
+        <div class="id-album-body">
+          <img
+            th:each="photo : ${c.photos}"
+            th:src="${photo.url}"
+            th:alt="${c.displayName}"
+            loading="lazy"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var root = document.getElementById("important-dates-app");
+      if (!root) return;
+
+      // 生活 / 爱车视图切换：URL 用 ?view=car 记住，刷新后保持
+      var buttons = root.querySelectorAll("[data-view-btn]");
+      function applyView(view, push) {
+        root.setAttribute("data-view", view);
+        for (var i = 0; i < buttons.length; i++) {
+          buttons[i].setAttribute(
+            "data-active",
+            buttons[i].getAttribute("data-view-btn") === view
+              ? "true"
+              : "false",
+          );
+        }
+        if (!push) return;
+        try {
+          var url = new URL(window.location.href);
+          if (view === "car") {
+            url.searchParams.set("view", "car");
+          } else {
+            url.searchParams.delete("view");
+          }
+          history.replaceState(null, "", url.toString());
+        } catch (e) {
+          /* 忽略 */
+        }
+      }
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener("click", function () {
+          applyView(this.getAttribute("data-view-btn"), true);
+        });
+      }
+      var initial = "life";
+      try {
+        if (new URL(window.location.href).searchParams.get("view") === "car") {
+          initial = "car";
+        }
+      } catch (e) {
+        /* 忽略 */
+      }
+      applyView(initial, false);
+
+      // 图片加载失败降级：隐藏图片，显示服务端渲染的备用内容（图标 / 首字）
+      var imgs = root.querySelectorAll("img[data-img-fallback]");
+      for (var j = 0; j < imgs.length; j++) {
+        (function (img) {
+          img.addEventListener("error", function () {
+            img.style.display = "none";
+            var fallback = img.nextElementSibling;
+            if (
+              fallback &&
+              fallback.hasAttribute("data-img-fallback-fallback")
+            ) {
+              fallback.style.display = "";
+            }
+          });
+        })(imgs[j]);
+      }
+
+      // 逐条忽略提醒：本次到期周期内不再提示（访客浏览器本地记录）
+      var KEY = "important-dates:hidden-reminders";
+      var store = {};
+      try {
+        store = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+      } catch (e) {
+        store = {};
+      }
+      function saveStore() {
+        try {
+          localStorage.setItem(KEY, JSON.stringify(store));
+        } catch (e) {
+          /* 隐私模式忽略 */
+        }
+      }
+      var alerts = root.querySelectorAll(".id-alert[data-allow-dismiss]");
+      for (var a = 0; a < alerts.length; a++) {
+        if (alerts[a].getAttribute("data-allow-dismiss") === "false") continue;
+        var items = alerts[a].querySelectorAll("[data-dismiss-key]");
+        for (var b = 0; b < items.length; b++) {
+          var key = items[b].getAttribute("data-dismiss-key") || "";
+          if (key && store[key]) {
+            items[b].style.display = "none";
+          }
+        }
+      }
+
+      // 相册浮层
+      function closeAlbums() {
+        var open = root.querySelectorAll(".id-album.open");
+        for (var k = 0; k < open.length; k++) {
+          open[k].classList.remove("open");
+        }
+        document.body.classList.remove("id-album-open");
+      }
+      function openAlbum(name) {
+        var el = document.getElementById("album-" + name);
+        if (!el) return;
+        closeAlbums();
+        el.classList.add("open");
+        document.body.classList.add("id-album-open");
+      }
+
+      // 轻提示
+      var tipEl = null;
+      var tipTimer = 0;
+      function showTip(text) {
+        if (!tipEl) {
+          tipEl = document.createElement("div");
+          tipEl.className = "id-tip";
+          document.body.appendChild(tipEl);
+        }
+        tipEl.textContent = text;
+        tipEl.classList.add("show");
+        if (tipTimer) clearTimeout(tipTimer);
+        tipTimer = setTimeout(function () {
+          tipEl.classList.remove("show");
+        }, 2600);
+      }
+
+      // 事件委托：挂在当前页根节点上，换页后新节点重新绑定，不会重复
+      root.addEventListener("click", function (ev) {
+        var target = ev.target;
+        if (!target || !target.closest) return;
+
+        var dismissBtn = target.closest("[data-dismiss]");
+        if (dismissBtn) {
+          ev.stopPropagation();
+          var item = dismissBtn.closest("[data-dismiss-key]");
+          if (item) {
+            var key = item.getAttribute("data-dismiss-key") || "";
+            if (key) {
+              store[key] = 1;
+              saveStore();
+            }
+            item.style.display = "none";
+          }
+          return;
+        }
+
+        var noPhoto = target.closest("[data-no-photo]");
+        if (noPhoto) {
+          var carName = noPhoto.getAttribute("data-car-name") || "这辆车";
+          showTip(
+            "「" +
+              carName +
+              "」还没有相册照片，可以在后台「朝暮记 → 座驾」里上传或从附件库选择～",
+          );
+          return;
+        }
+
+        var cover = target.closest("[data-album-target]");
+        if (cover) {
+          openAlbum(cover.getAttribute("data-album-target"));
+          return;
+        }
+
+        var closeBtn = target.closest("[data-album-close]");
+        if (closeBtn) {
+          closeAlbums();
+          return;
+        }
+        if (target.classList && target.classList.contains("id-album")) {
+          closeAlbums();
+        }
+      });
+
+      // Escape 关闭相册：document 级监听只注册一次（换页不重复）
+      if (!window.__importantDatesEscBound) {
+        window.__importantDatesEscBound = true;
+        document.addEventListener("keydown", function (ev) {
+          if (ev.key !== "Escape") return;
+          var open = document.querySelectorAll(".id-album.open");
+          for (var k = 0; k < open.length; k++) {
+            open[k].classList.remove("open");
+          }
+          document.body.classList.remove("id-album-open");
+        });
+      }
+    })();
+  </script>
+</MainGridLayout>

@@ -6,6 +6,33 @@ Onlynn 的基础样式取自 [Fuwari](https://github.com/saicaca/fuwari)，移�
 
 ---
 
+## v1.3.3
+
+> 从 1.3.2 起的小版本：为「朝暮记」（Dawn-to-Dusk，原「记得」）插件的前台页
+> `/important-dates` 增加三栏布局模板，与 `/moments`、`/wishes` 等页面共用同一套
+> 导航、左右侧栏与页脚。不安装该插件时主题行为完全不变；设置分组与既有页面均无变化，
+> 升级方式同往常（上传 zip 覆盖）。
+
+### 新增
+
+- **「朝暮记」插件页三栏适配** —— 新增 `src/pages/important-dates.astro`（产物
+  `templates/important-dates.html`）。插件路由会优先使用主题同名模板，因此页面直接复用
+  `MainGridLayout` 的三栏外壳，不再落在插件内置的单栏模板里：导航、左侧栏、正文、右侧栏、
+  页脚与 `/moments`、`/wishes` 完全一致，正文区沿用 `card-base` 卡片与页面进入动画
+- **插件交互完整保留** —— 生活 / 爱车视图切换（URL 用 `?view=car` 记忆）、提醒逐条忽略
+  （沿用访客本地键 `important-dates:hidden-reminders`，后台关闭「允许访客忽略」时自动隐藏
+  关闭按钮）、座驾相册只读浮层（Esc / 点遮罩关闭）、封面图加载失败降级为车型图标、
+  头像失败降级为首字、无照片封面给出后台操作提示；座驾皮肤（`cool` / `cute`）继续生效
+- **兼容性** —— 模板名保持 `important-dates`，插件 ID 改为 `plugin-dawn-to-dusk` 后仍由本
+  模板接管；主题未提供该模板时仍回退插件内置模板，其他主题不受影响
+
+### 构建
+
+- 版本号提升至 `1.3.3`，产物 `onlynn-1.3.3.zip`（29 个页面，含
+  `templates/assets/important-dates.<hash>.css`），`pnpm verify` 与 `pnpm build` 均通过
+
+---
+
 ## v1.3.2
 
 > 从 1.3.1 起的小修版：修掉两个控制台报错（页脚自定义脚本重复执行、音乐播放器样式 404），
