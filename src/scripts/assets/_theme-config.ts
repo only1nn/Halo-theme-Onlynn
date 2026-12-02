@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // 共享：#theme-config JSON 解析缓存
 // 后台配置 JSON 内联于 head 的 <script type="application/json" id="theme-config">，
 // 被 wave / banner-carousel / banner-src-switch / post-like / post-reward 等

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // @ts-nocheck —— legacy 手写脚本迁入源码目录（保持 ES5 原样，不做类型改造）
 // Banner 移动端独立来源切换引擎
 // 双容器（#banner / #banner-mobile）显隐由 CSS 媒体查询驱动（首帧即定），

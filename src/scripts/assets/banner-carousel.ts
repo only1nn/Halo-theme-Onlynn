@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // @ts-nocheck —— legacy 手写脚本迁入源码目录（保持 ES5 原样，不做类型改造）
 // Banner 多图轮播：切换动画（淡入淡出/滑动）、可点击指示点、停留定时器、
 // 预加载、屏幕外暂停。配置来自 #theme-config JSON（public/ 静态资产读不到

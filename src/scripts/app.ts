@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // src/scripts/app.ts — 应用入口：协调所有初始化逻辑
 
 // ── 全局样式 ──
@@ -18,6 +21,11 @@ import "../styles/profile-status.css";
 import "../styles/code-block.css";
 import "../styles/danmaku.css";
 import "../styles/loading.css";
+// 音乐播放器组件样式：原先按「页面里有播放器才动态 import」懒加载，但 Vite 会把
+// 这份 CSS 合并进主样式表，动态导入在产物里只剩一条指向不存在 chunk 的引用
+// （真机表现：music-player.<hash>.css 404 + "Unable to preload CSS" 报错）。
+// 只有几十行，直接静态引入，顺带保证换页 / 缓存场景下样式一定在。
+import "../styles/music-player.css";
 import "../styles/plugin-vars.css";
 
 // ── 第三方 ──
@@ -460,9 +468,6 @@ function setupSwup() {
     scrollFunction();
     initLegacyAdmonitions();
     initExternalLinkRedirect();
-    if (document.querySelector(".firefly-music-player")) {
-      import("../styles/music-player.css");
-    }
   });
   // 跨页回顶滚动统一走浏览器原生平滑（behavior:"smooth"，合成器驱动不占
   // 主线程，无 scrl 引擎的每帧 JS 测量卡顿）。同页锚点（目录点击）平滑由
@@ -722,9 +727,6 @@ function init() {
   showBanner();
   initLegacyAdmonitions();
   updateTocBtnVisibility();
-  if (document.querySelector(".firefly-music-player")) {
-    import("../styles/music-player.css");
-  }
 }
 
 setClickOutsideToClose("display-setting", [

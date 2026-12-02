@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // Banner / 波浪 / is-home 同步逻辑（滚动处理见 scroll-manager.ts）。
 // 全屏模式（displayMode == 'fullscreen'）由 <html data-banner-display> 标记，
 // 与 CSS（components.css / variables.css 的 html[data-banner-display=fullscreen]）
