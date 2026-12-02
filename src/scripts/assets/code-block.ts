@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 /**
  * 代码块外框（经典脚本，构建期由 scripts/build-assets.mjs 编译为 public/assets/code-block.js）。
  *
@@ -163,7 +166,10 @@
     copyBtn.type = "button";
     copyBtn.setAttribute("aria-label", text("post.codeCopy", "复制"));
     copyBtn.title = text("post.codeCopy", "复制");
-    var icon = el("span", "code-icon icon-[material-symbols--content-copy-outline-rounded]");
+    var icon = el(
+      "span",
+      "code-icon icon-[material-symbols--content-copy-outline-rounded]",
+    );
     copyBtn.appendChild(icon);
     copyBtn.addEventListener("click", function () {
       copyText(source.replace(/\n$/, "")).then(function (ok) {

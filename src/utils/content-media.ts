@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // 图片灯箱 & 相册图库
 type Destroyable = { destroy?: () => void };
 

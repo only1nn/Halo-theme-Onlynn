@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 /**
  * 评论弹幕（经典脚本，构建期编译为 public/assets/danmaku.js）。
  *

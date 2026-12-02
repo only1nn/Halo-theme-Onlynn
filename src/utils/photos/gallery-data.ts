@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 import type { I18nWindow } from "../i18n";
 
 export interface PhotoGalleryMetaItem {
