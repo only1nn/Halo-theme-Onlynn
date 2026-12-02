@@ -1,4 +1,7 @@
 ---
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 import FooterFriendLinks from "./FooterFriendLinks.astro";
 import FooterLinkColumns from "./FooterLinkColumns.astro";
 
@@ -9,13 +12,29 @@ interface Props {
 }
 const { variant = "desktop" } = Astro.props;
 
-// 给用户 HTML 里的 <script> 注入 data-swup-ignore-script（Swup 换页跳过的标记）。
+// 用户 HTML（页脚自定义链接 / 徽章）里的 <script> 与 <img> 注入标记。
+// 桌面 / 移动两套页脚都常驻 DOM（靠 CSS 显隐），同一份脚本会出现两个 <script>
+// 元素：两份都可执行时第二份必然抛 "Identifier 'X' has already been declared"
+// （顶层 const 在同一全局作用域只能声明一次），第三方证书徽章这类脚本会失效。
+// 因此两份副本分开处理：
+//  · 桌面副本（先渲染、实际生效的那份）：data-swup-ignore-script（Swup 换页跳过
+//    重跑）+ defer —— 页脚在 DOM 里位于侧栏之前，裸 <script> 是解析阻塞的：第三方
+//    脚本慢时（实测可达 20s）浏览器停在页脚不再往下解析，两侧栏要等它下载完才出现
+//    （「新浏览器首开左右栏半天不出来」的根因）；defer 后解析不被阻塞，脚本仍在
+//    DOMContentLoaded 前执行；
+//  · 移动副本：type=text/plain 变惰性元素（永不执行；标记保留，搬移 / 体检逻辑不受影响）。
+// 另给 <img> 注入 loading=lazy：徽章图标常来自第三方慢站（实测 icp.gov.moe 的
+// favicon 要 4~5s 甚至超时），页脚在首屏之外，懒加载后不占首屏连接与带宽。
 // 三个硬约束：① SpEL 字符串里的 <script 用 '<scr'+'ipt' 拼接，产物不出现该字面量
 // （构建期标签配平会误判）；② 表达式必须单行 —— Thymeleaf 属性值跨行会
 // "Could not parse as expression"（真机渲染才报，astro build 看不见）；
-// ③ 注入的属性不带值（无双引号）—— 双引号会截断 th:utext 的 HTML 属性值
-const ignoreScriptExpr =
-  "#strings.replace(link.html, '<scr' + 'ipt', '<scr' + 'ipt data-swup-ignore-script')";
+// ③ 注入的属性一律无值 / 无引号写法（type=text/plain、loading=lazy）—— 双引号会
+// 截断 th:utext 的 HTML 属性值
+const scriptMarker =
+  variant === "mobile"
+    ? "<scr' + 'ipt type=text/plain data-swup-ignore-script"
+    : "<scr' + 'ipt defer data-swup-ignore-script";
+const ignoreScriptExpr = `#strings.replace(#strings.replace(link.html, '<scr' + 'ipt', '${scriptMarker}'), '<img', '<img loading=lazy')`;
 
 const currentYear = new Date().getFullYear();
 ---
