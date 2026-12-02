@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // @ts-check
 // 构建期脚本资产管线：
 //  1. compileAssets()：把 src/scripts/assets/*.ts 编译为 IIFE 经典脚本输出到 public/assets/

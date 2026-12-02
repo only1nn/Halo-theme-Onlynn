@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // @ts-check
 // 构建后处理：剥离产物 HTML（templates/**/*.html）中的 <!-- --> 注释。
 // 保护 <script>/<style> 块内部——其中含有 Thymeleaf th:inline="javascript"
@@ -37,7 +40,17 @@ export function stripHtmlComments(html) {
     // ① 注释：丢到 --> 为止；未闭合（没有 --> 配对）则丢弃到段尾，避免残壳破坏结构
     if (html.startsWith("<!--", lt)) {
       const end = html.indexOf("-->", lt + 4);
-      if (end < 0) break;
+      if (end < 0) {
+        // 未闭合注释：丢弃到段尾。这是「响亮失败」——产物模板会在此处截断，
+        // 真机渲染立刻 500（Thymeleaf 报 Incomplete structure），比保留残壳
+        // 让浏览器把后面整页当注释吞掉（静默、难查）更容易定位。
+        // 打一条带位置的告警，免得有人以为是构建缓存问题。
+        console.error(
+          `[strip-comments] ⚠ 未闭合注释（位置 ${lt}/${html.length}，产物将在此截断）：` +
+            JSON.stringify(html.slice(lt, lt + 160)),
+        );
+        break;
+      }
       removed++;
       i = end + 3;
       continue;
@@ -73,24 +86,36 @@ export function stripHtmlComments(html) {
 export async function stripHtmlCommentsInDir(dirPath) {
   let files = 0;
   let comments = 0;
-  let entries;
-  try {
-    entries = await readdir(dirPath);
-  } catch {
-    console.warn(`[strip-comments] 目录不存在，跳过：${dirPath}`);
-    return { files: 0, comments: 0 };
-  }
-  for (const name of entries) {
-    if (!name.endsWith(".html")) continue;
-    const file = join(dirPath, name);
-    const html = await readFile(file, "utf8");
-    const { html: stripped, removed } = stripHtmlComments(html);
-    if (stripped !== html) {
-      await writeFile(file, stripped);
-      files++;
-      comments += removed;
+
+  // 递归处理：templates/ 下有子目录（error/404.html 等），只扫一层会整页漏剥离
+  async function walk(dir) {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      if (dir === dirPath) {
+        console.warn(`[strip-comments] 目录不存在，跳过：${dir}`);
+      }
+      return;
+    }
+    for (const entry of entries) {
+      const file = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await walk(file);
+        continue;
+      }
+      if (!entry.name.endsWith(".html")) continue;
+      const html = await readFile(file, "utf8");
+      const { html: stripped, removed } = stripHtmlComments(html);
+      if (stripped !== html) {
+        await writeFile(file, stripped);
+        files++;
+        comments += removed;
+      }
     }
   }
+
+  await walk(dirPath);
   console.log(`[strip-comments] 剥离 ${comments} 条注释（${files} 个 HTML）`);
   return { files, comments };
 }

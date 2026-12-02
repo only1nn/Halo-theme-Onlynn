@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // @ts-check
 // 把根目录 README.md（GitHub 风格，徽章用 <picture> 适配深浅色）转换为 Halo
 // 应用市场可读的 README-Halo.md：halo.run 的 Markdown 渲染器不识别 <picture>，

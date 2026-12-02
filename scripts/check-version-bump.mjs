@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // @ts-check
 // 检测 theme.yaml 的 version 是否较上一版本增大且 semver 合规。
 // 供 CI 使用（.github/workflows/ci-on-version-bump.yaml，自动触发默认注释），

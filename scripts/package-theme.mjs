@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 // @ts-check
 // theme-package 的 essential 模式会把项目根目录所有 *.yaml/*.yml 打进主题包
 // （为携带 theme.yaml / settings.yaml），导致 pnpm 开发锁文件混入安装包。

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 nn在发呆
+// SPDX-License-Identifier: MIT
+
 /*
  * 构建期守卫：产物模板里不该出现「会被 Thymeleaf 当内联表达式解析」的方括号组合。
  *
